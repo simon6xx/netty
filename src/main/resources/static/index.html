@@ -1,0 +1,67 @@
+<!doctype html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <title>Netty WebSocket Chat (Demo)</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        #log { width: 100%; height: 400px; border: 1px solid #ccc; overflow: auto; padding: 8px; background:#fafafa; }
+        #input { width: calc(100% - 90px); padding: 8px; }
+        #send { padding: 8px 12px; }
+    </style>
+</head>
+<body>
+<h2>Netty WebSocket 聊天 Demo</h2>
+<div id="status">Connecting...</div>
+<div id="log"></div>
+<div style="margin-top:8px;">
+    <input id="input" placeholder="Type a message..." />
+    <button id="send">Send</button>
+</div>
+
+<script>
+    const wsUrl = "ws://localhost:8081/ws";
+    const log = document.getElementById('log');
+    const status = document.getElementById('status');
+    let ws;
+
+    function append(msg) {
+        const p = document.createElement('div');
+        p.textContent = msg;
+        log.appendChild(p);
+        log.scrollTop = log.scrollHeight;
+    }
+
+    function connect() {
+        ws = new WebSocket(wsUrl);
+        ws.onopen = () => {
+            status.textContent = "Connected to " + wsUrl;
+            append("[SYSTEM] connected");
+        };
+        ws.onmessage = (e) => append(e.data);
+        ws.onclose = () => {
+            status.textContent = "Disconnected, retry in 2s...";
+            append("[SYSTEM] disconnected");
+            setTimeout(connect, 2000);
+        };
+        ws.onerror = (e) => {
+            console.error(e);
+            append("[SYSTEM] error");
+        };
+    }
+
+    document.getElementById('send').onclick = () => {
+        const v = document.getElementById('input').value.trim();
+        if (!v || ws.readyState !== WebSocket.OPEN) return;
+        ws.send(v);
+        document.getElementById('input').value = '';
+    };
+
+    document.getElementById('input').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') document.getElementById('send').click();
+    });
+
+    connect();
+</script>
+</body>
+</html>
